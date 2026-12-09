@@ -10,7 +10,6 @@ def args_parser(argv=None):
         description="Train or evaluate AutoGazeSeg on one of the four paper datasets."
     )
 
-    # Only the proposed method is exposed in the anonymous release.
     parser.add_argument(
         "-m",
         "--method",
