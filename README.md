@@ -20,7 +20,6 @@
 - ✅ Fixed splits, gaze fixation CSVs where available, and structured descriptions are included.
 - ✅ Training data paths, output paths, devices, seeds, and hyperparameters are configurable.
 
-![Motivation and automatic pseudo-mask generation](assets/motivation.png)
 
 ## 🧠 Method Overview
 
