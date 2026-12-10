@@ -396,34 +396,6 @@ Results below are reported in the paper. This repository provides the AutoGazeSe
 | FGI | Gaze | 80.78 ± 0.11 | 80.53 ± 0.49 | 2.2 |
 | **AutoGazeSeg** | **Gaze** | **86.94 ± 0.09** | **82.31 ± 0.10** | **2.2** |
 
-### 🔬 ISIC
-
-| Method | Supervision | Dice (%) | IoU (%) | HD95 |
-|---|---|---:|---:|---:|
-| UNet | Full | 88.17 ± 0.10 | 80.97 ± 0.05 | 7.96 ± 0.34 |
-| nnUNet | Full | 88.96 ± 0.18 | 81.98 ± 0.29 | 7.70 ± 0.20 |
-| UNet | Gaze | 82.95 ± 0.45 | 73.28 ± 0.61 | 11.65 ± 0.37 |
-| TransUNet | Gaze | 80.05 ± 0.67 | 69.61 ± 0.78 | 13.90 ± 0.27 |
-| nnUNet | Gaze | 82.27 ± 0.50 | 72.38 ± 0.70 | 11.87 ± 0.14 |
-| GiTNet | Gaze | 77.86 ± 0.29 | 66.49 ± 0.42 | 12.03 ± 0.13 |
-| GazeMedSeg | Gaze | 82.91 ± 0.02 | 73.38 ± 0.07 | 10.35 ± 0.47 |
-| FGI | Gaze | 84.22 ± 0.17 | 75.10 ± 0.21 | 10.76 ± 0.44 |
-| **AutoGazeSeg** | **Gaze** | **87.59 ± 0.51** | **79.72 ± 0.76** | **8.14 ± 0.28** |
-
-### 🧠 BraTS 2019
-
-| Method | Supervision | Dice (%) | IoU (%) | HD95 |
-|---|---|---:|---:|---:|
-| UNet | Full | 91.52 ± 0.28 | 84.89 ± 0.43 | 8.48 ± 0.54 |
-| nnUNet | Full | 91.85 ± 0.06 | 85.39 ± 0.10 | 8.99 ± 0.14 |
-| UNet | Gaze | 68.42 ± 0.40 | 52.86 ± 0.70 | 21.87 ± 0.14 |
-| TransUNet | Gaze | 67.56 ± 0.10 | 51.48 ± 0.18 | 21.50 ± 0.37 |
-| nnUNet | Gaze | 67.24 ± 0.37 | 51.19 ± 0.40 | 22.23 ± 0.51 |
-| GiTNet | Gaze | 77.84 ± 0.16 | 65.06 ± 0.25 | 17.61 ± 0.48 |
-| GazeMedSeg | Gaze | 79.96 ± 0.68 | 67.82 ± 0.86 | 14.49 ± 0.56 |
-| FGI | Gaze | 77.98 ± 2.26 | 64.95 ± 3.08 | 20.02 ± 0.79 |
-| **AutoGazeSeg** | **Gaze** | **86.17 ± 0.26** | **76.83 ± 0.44** | **12.10 ± 0.54** |
-
 ### 🖼️ Qualitative Comparison
 
 ![Qualitative segmentation comparison](assets/qualitative.png)
