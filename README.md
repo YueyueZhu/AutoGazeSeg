@@ -14,19 +14,17 @@
 
 | 🎯 Automatic supervision | 🧩 Prototype calibration | 🔁 Reproducible workflow |
 |:---:|:---:|:---:|
-| Selects stable dual pseudo masks without a manually chosen response threshold | Calibrates ambiguous pixels with feature and image-appearance prototypes | Each dataset script performs training and then automatically evaluates the saved checkpoint |
+| Generates two pseudo masks from gaze maps and SAM | Refines uncertain pixels using image features and appearance | Trains and tests each dataset with one script |
 
 - ✅ Kvasir-SEG, NCI-ISBI, ISIC, and BraTS 2019 are supported.
 - ✅ Fixed splits, gaze fixation CSVs where available, and structured descriptions are included.
-- ✅ Training data paths, output paths, devices, seeds, and hyperparameters are configurable.
-
+- ✅ Data paths, output folders, GPU, and random seed can be changed.
 
 ## 🧠 Method Overview
 
 ![AutoGazeSeg framework](assets/framework.png)
 
-
-## 🗂️ Repository Scope
+## 🗂️ Dataset Scripts
 
 Each entry script trains one dataset and then evaluates its saved checkpoint.
 
@@ -37,43 +35,41 @@ Each entry script trains one dataset and then evaluates its saved checkpoint.
 | 🔬 ISIC | Dermoscopic images | `train_test_isic.sh` |
 | 🧠 BraTS 2019 | Brain MR images | `train_test_brats2019.sh` |
 
-
-
 ## ⚙️ Installation
 
-Use Python 3.10 or newer and a CUDA-capable GPU. Run the commands below from the repository root. After activating the environment below, install a compatible CUDA-enabled PyTorch/TorchVision pair using the [official PyTorch instructions](https://pytorch.org/get-started/locally/), before installing the requirements.
+Use **Python 3.10+** and an **NVIDIA GPU**. Run all commands from the AutoGazeSeg folder.
+
+1. Create and activate an environment:
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
 ```
 
-To also generate embeddings and pseudo masks, install the preprocessing dependencies and bundled SAM package:
+2. Install CUDA-enabled PyTorch and TorchVision by following the [PyTorch installation guide](https://pytorch.org/get-started/locally/).
+
+3. Install all dependencies for training, evaluation, embedding generation, and pseudo-mask generation:
 
 ```bash
-python -m pip install -r requirements-preprocess.txt
+pip install -r requirements.txt
 ```
-
-The preprocessing requirements include `transformers>=4.51.0` for Qwen3, TorchVision, OpenCV, pandas, SimpleITK, and tqdm. These files specify dependency ranges, not a pinned environment from a completed reproduction run. Optional Weights & Biases logging requires installing `wandb` separately.
 
 ## 🧱 Data Preparation
 
-The preparation workflow is: **download images/masks and gaze maps → install the supplied splits → encode the supplied descriptions → generate SAM pseudo masks → train and evaluate**.
+Follow these steps for the dataset you want to use.
 
-### Data and Gaze Downloads
+### 1. Download the Data
 
-| Dataset | Images, masks, and gaze preparation |
+| Dataset | Download and preparation |
 |---|---|
-| Kvasir-SEG | Download [Kvasir-SEG](https://datasets.simula.no/kvasir-seg/) and follow [GazeMedSeg](https://github.com/med-air/GazeMedSeg) for gaze heatmap/CRF generation. |
-| NCI-ISBI | Download the [NCI-ISBI training and test data](https://www.cancerimagingarchive.net/analysis-result/isbi-mr-prostate-2013/), then follow [GazeMedSeg preprocessing](https://github.com/med-air/GazeMedSeg/blob/main/notebooks/preprocess/process_nci-isbi.ipynb) to obtain axial slices containing the prostate and generate gaze heatmap/CRF maps. |
-| ISIC | Use the ISIC data and gaze preparation described by [FGI](https://github.com/jingkunchen/FGI#datasets); its [data download folder](https://drive.google.com/drive/folders/1vdB6vAPb2scsa4BXRyolGKro0DiAxgKc?usp=drive_link) includes ISIC. This workflow uses CRF-derived boxes without a fixation CSV. |
-| BraTS 2019 | Download the [prepared BraTS 2019 data](https://drive.google.com/file/d/1anFdPNeUbU-rtMFCRQ0qiHoX0L5QBpI2/view?usp=drive_link), containing `images`, `masks`, and `gaze`. |
+| Kvasir-SEG | Download [Kvasir-SEG](https://datasets.simula.no/kvasir-seg/). Follow [GazeMedSeg](https://github.com/med-air/GazeMedSeg) to generate gaze heatmaps and CRF maps. |
+| NCI-ISBI | Download the [training and test data](https://www.cancerimagingarchive.net/analysis-result/isbi-mr-prostate-2013/), then follow [GazeMedSeg](https://github.com/med-air/GazeMedSeg) for slice preprocessing and gaze/CRF generation. |
+| ISIC | Use the [FGI data download](https://drive.google.com/drive/folders/1vdB6vAPb2scsa4BXRyolGKro0DiAxgKc?usp=drive_link) and follow its [data instructions](https://github.com/jingkunchen/FGI#datasets). |
+| BraTS 2019 | Download the [prepared data](https://drive.google.com/file/d/1anFdPNeUbU-rtMFCRQ0qiHoX0L5QBpI2/view?usp=drive_link), which include `images`, `masks`, and `gaze`. |
 
-For Kvasir-SEG and NCI-ISBI, GazeMedSeg provides [raw fixation annotations](https://drive.google.com/drive/folders/1-38bG_81OsGVCb_trI00GSqfB_shCUQG?usp=sharing), [annotation format details](https://github.com/med-air/GazeMedSeg/blob/main/GazeMedSeg/README.md), and [heatmap/CRF generation notebooks](https://github.com/med-air/GazeMedSeg/tree/main/notebooks/gaze_annotation). Its [preprocessed data download](https://drive.google.com/drive/folders/1XjgQ27R8zT8ymOTXohgl8HXntPEUbIXj?usp=sharing) is an alternative to running those notebooks. Use the AutoGazeSeg splits and descriptions supplied here after acquiring the data.
+For Kvasir-SEG and NCI-ISBI, you can also use the [GazeMedSeg preprocessed data](https://drive.google.com/drive/folders/1XjgQ27R8zT8ymOTXohgl8HXntPEUbIXj?usp=sharing). If preparing them yourself, use its [NCI slice notebook](https://github.com/med-air/GazeMedSeg/blob/main/notebooks/preprocess/process_nci-isbi.ipynb) and [gaze/CRF notebooks](https://github.com/med-air/GazeMedSeg/tree/main/notebooks/gaze_annotation).
 
-### 📊 Paper Splits
+The paper uses these splits:
 
 | Dataset | Training split | Test split |
 |---|---:|---:|
@@ -82,20 +78,9 @@ For Kvasir-SEG and NCI-ISBI, GazeMedSeg provides [raw fixation annotations](http
 | ISIC | 800 images | 200 images |
 | BraTS 2019 | 4,495 slices | 878 slices |
 
-The included [Splits_Fixation_Descripation](Splits_Fixation_Descripation) directory contains the following metadata:
+### 2. Arrange the Files and Copy the Splits
 
-| Metadata directory | Training data directory | Descriptions | Fixation CSV |
-|---|---|---:|---|
-| `Kvasir_SEG` | `data/Kvasir-SEG` | 1,000 | `kvasir_fixation.csv` |
-| `NCI_ISBI` | `data/NCI-ISBI` | 906 | `nci-isbi_fixation.csv` (789 training slices) |
-| `ISIC` | `data/ISIC` | 1,000 | None |
-| `BraTS_2019` | `data/BraTS2019` | 5,373 | `fixation.csv` |
-
-Each directory includes `train.txt`, `test.txt`, and `descriptions.json`. Descriptions cover both training and test samples. Fixation CSVs contain image IDs, normalized coordinates, fixation durations/order, and image dimensions; NCI CSV IDs use `.jpg` while the images use `.dcm`, which the SAM script matches by filename stem.
-
-### 📁 Directory Layout
-
-The default paths are repository-relative. `train.txt` and `test.txt` contain one sample identifier per line.
+Create a folder for your dataset under `data/` and arrange its files as follows:
 
 ```text
 data/
@@ -112,71 +97,104 @@ data/
         └── labelslow/
 ```
 
-Place images and masks from both splits in the corresponding dataset's `images/` and `masks/` directories, retaining sample names. If a download separates `train/` and `test/` folders, combine their files into this layout. The commands below assume the CRF response maps are under `gaze/crf_compat1/`; adjust `--mask-input` to their actual location.
+Put both training and test images in `images/`, and their ground-truth masks in `masks/`. Keep the original filenames. The `embeddings/` and `pseudo_masks/` folders will be created by the commands below.
 
-Install the fixed splits:
+**Copy `train.txt` and `test.txt` from the source folder to the matching destination:**
 
-```bash
-for pair in Kvasir_SEG:Kvasir-SEG NCI_ISBI:NCI-ISBI ISIC:ISIC BraTS_2019:BraTS2019; do
-    source_name="${pair%%:*}"
-    dataset="${pair#*:}"
-    mkdir -p "data/$dataset"
-    cp "Splits_Fixation_Descripation/$source_name/train.txt" "data/$dataset/train.txt"
-    cp "Splits_Fixation_Descripation/$source_name/test.txt" "data/$dataset/test.txt"
-done
-```
+| Dataset | Copy from | Copy to |
+|---|---|---|
+| Kvasir-SEG | `Splits_Fixation_Descripation/Kvasir_SEG/` | `data/Kvasir-SEG/` |
+| NCI-ISBI | `Splits_Fixation_Descripation/NCI_ISBI/` | `data/NCI-ISBI/` |
+| ISIC | `Splits_Fixation_Descripation/ISIC/` | `data/ISIC/` |
+| BraTS 2019 | `Splits_Fixation_Descripation/BraTS_2019/` | `data/BraTS2019/` |
 
-The current loader requires images, ground-truth masks, and text embeddings for both splits. Training additionally requires high/low pseudo masks; its supervision loss uses these pseudo masks. Ground-truth masks are used for evaluation. The loader does not automatically read splits from the metadata directory.
+Keep `descriptions.json` and the fixation CSVs in their original dataset folders under `Splits_Fixation_Descripation/`. The commands below read them from there. ISIC has no fixation CSV.
 
-| Dataset | Image | Ground truth | M<sub>high</sub> | M<sub>low</sub> | Text embedding |
+Images, ground-truth masks, and embeddings are required for both splits. Only training samples need pseudo masks; these provide the training supervision.
+
+Expected filenames (`<id>` is the sample name in `train.txt` or `test.txt`):
+
+| Dataset | Image | Ground truth | High mask | Low mask | Text embedding |
 |---|---|---|---|---|---|
 | Kvasir-SEG | `images/<id>.jpg` | `masks/<id>.jpg` | `labelshigh/<id>.jpg` | `labelslow/<id>.jpg` | `embeddings/<id>.npy` |
 | NCI-ISBI | `images/<id>.dcm` | `masks/<id>.png` | `labelshigh/<id>.png` | `labelslow/<id>.png` | `embeddings/<id>.npy` |
 | ISIC | `images/<id>.jpg` | `masks/<id>.png` | `labelshigh/<id>.jpg` | `labelslow/<id>.jpg` | `embeddings/<id>.npy` |
 | BraTS 2019 | `images/<id>.png` | `masks/<id>.png` | `labelshigh/<id>.png` | `labelslow/<id>.png` | `embeddings/<id>.npy` |
 
-The high/low paths in the table are relative to `pseudo_masks/`. SAM output filenames inherit the **CRF map suffix**: use `.jpg` CRF files for Kvasir-SEG/ISIC and `.png` for NCI-ISBI/BraTS so the resulting pseudo masks match the loaders.
+The high/low mask paths are inside `pseudo_masks/`. Put the CRF maps in `gaze/crf_compat1/`, or change `--mask-input` below to their actual location. **CRF files must use `.jpg` for Kvasir-SEG/ISIC and `.png` for NCI-ISBI/BraTS**, because the generated pseudo masks keep the same suffix.
 
-### Pretrained Weights
+### 3. Download the Model Weights
 
-| Purpose | Model | Download | Local path used below |
-|---|---|---|---|
-| Token embeddings | `Qwen/Qwen3-Embedding-4B` | [Official model and files](https://huggingface.co/Qwen/Qwen3-Embedding-4B) | `weights/Qwen3-Embedding-4B/` |
-| Pseudo-mask generation | SAM `vit_h` | [sam_vit_h_4b8939.pth](https://dl.fbaipublicfiles.com/segment_anything/sam_vit_h_4b8939.pth) | `weights/sam_vit_h_4b8939.pth` |
+Create a `weights/` folder in AutoGazeSeg. Download the two models and place them as shown below:
 
-Download the entire Qwen model repository, including its tokenizer and configuration. For example:
+| Model | Download | Save to |
+|---|---|---|
+| Qwen3-Embedding-4B | [Model files](https://huggingface.co/Qwen/Qwen3-Embedding-4B/tree/main) | `weights/Qwen3-Embedding-4B/` |
+| SAM ViT-H | [sam_vit_h_4b8939.pth](https://dl.fbaipublicfiles.com/segment_anything/sam_vit_h_4b8939.pth) | `weights/sam_vit_h_4b8939.pth` |
 
-```bash
-mkdir -p weights
-python -c 'from huggingface_hub import snapshot_download; snapshot_download(repo_id="Qwen/Qwen3-Embedding-4B", local_dir="weights/Qwen3-Embedding-4B")'
-curl -L --fail https://dl.fbaipublicfiles.com/segment_anything/sam_vit_h_4b8939.pth \
-    -o weights/sam_vit_h_4b8939.pth
+For Qwen, download the **complete model folder**, including the weights, configuration, and tokenizer files.
+
+```text
+weights/
+├── Qwen3-Embedding-4B/
+└── sam_vit_h_4b8939.pth
 ```
 
-These are pretrained preprocessing weights; trained AutoGazeSeg checkpoints are produced by the training commands below.
+### 4. Generate Embeddings
 
-### Generate Token Embeddings
+The descriptions are already included. Run the command for your dataset to create one `.npy` embedding per image, covering both training and test samples.
 
-The provided descriptions are JSON lists with `id`, `image`, and `description` fields. The six description fields are concatenated in this order: `segmentation_target`, `location`, `boundary`, `characteristics`, `remarks`, `tags`. They were prepared from the images and target categories as described in the paper; the supplied JSONs allow embedding generation without regenerating the text.
+**Kvasir-SEG**
 
 ```bash
-for pair in Kvasir_SEG:Kvasir-SEG NCI_ISBI:NCI-ISBI ISIC:ISIC BraTS_2019:BraTS2019; do
-    source_name="${pair%%:*}"
-    dataset="${pair#*:}"
-    python getEmbedding_QWen_token.py \
-        --input-json "Splits_Fixation_Descripation/$source_name/descriptions.json" \
-        --model-path weights/Qwen3-Embedding-4B \
-        --output-dir "data/$dataset/embeddings" \
-        --device cuda:0 \
-        --max-length 256
-done
+python getEmbedding_QWen_token.py \
+    --input-json Splits_Fixation_Descripation/Kvasir_SEG/descriptions.json \
+    --model-path weights/Qwen3-Embedding-4B \
+    --output-dir data/Kvasir-SEG/embeddings \
+    --device cuda:0 \
+    --max-length 256
 ```
 
-The script saves `<image_stem>.npy` from `AutoModel.last_hidden_state`, with shape `[1, 256, 2560]` and dtype `float32`, plus a `.meta.json` record. Model inference uses `bfloat16`. Keep fixed-length padding for normal batched training; `--only-save-valid-tokens` produces variable-length arrays. The segmentation network pools longer token sequences to 128 tokens inside its cross-attention modules. These are token features, so the model card's pooled sentence-vector examples are not a substitute for this script.
+**NCI-ISBI**
 
-### Generate Dual Pseudo Masks
+```bash
+python getEmbedding_QWen_token.py \
+    --input-json Splits_Fixation_Descripation/NCI_ISBI/descriptions.json \
+    --model-path weights/Qwen3-Embedding-4B \
+    --output-dir data/NCI-ISBI/embeddings \
+    --device cuda:0 \
+    --max-length 256
+```
 
-Run the command matching your dataset after preparing its CRF maps. Kvasir-SEG, NCI-ISBI, and BraTS 2019 use `--prompts both`. ISIC uses `--prompts boxes --gaze-csv ""`. Explicit paths override the script's original local defaults.
+**ISIC**
+
+```bash
+python getEmbedding_QWen_token.py \
+    --input-json Splits_Fixation_Descripation/ISIC/descriptions.json \
+    --model-path weights/Qwen3-Embedding-4B \
+    --output-dir data/ISIC/embeddings \
+    --device cuda:0 \
+    --max-length 256
+```
+
+**BraTS 2019**
+
+```bash
+python getEmbedding_QWen_token.py \
+    --input-json Splits_Fixation_Descripation/BraTS_2019/descriptions.json \
+    --model-path weights/Qwen3-Embedding-4B \
+    --output-dir data/BraTS2019/embeddings \
+    --device cuda:0 \
+    --max-length 256
+```
+
+The output shape is `[1, 256, 2560]`. Keep `--max-length 256` and the default fixed-length output for training.
+
+### 5. Generate Pseudo Masks
+
+Run the command for your dataset. **Kvasir-SEG, NCI-ISBI, and BraTS use boxes and gaze points (`both`). ISIC uses only boxes (`boxes`), since it has no fixation CSV.**
+
+**Kvasir-SEG**
 
 ```bash
 python segment-anything/prompt_sam_gaze_Box_Point_dcm_window.py \
@@ -186,7 +204,11 @@ python segment-anything/prompt_sam_gaze_Box_Point_dcm_window.py \
     --output data/Kvasir-SEG/pseudo_masks \
     --checkpoint weights/sam_vit_h_4b8939.pth \
     --model-type vit_h --prompts both --window-selection graph_density --low-vote-ratio 0.50
+```
 
+**NCI-ISBI**
+
+```bash
 python segment-anything/prompt_sam_gaze_Box_Point_dcm_window.py \
     --input data/NCI-ISBI/images \
     --mask-input data/NCI-ISBI/gaze/crf_compat1 \
@@ -194,7 +216,11 @@ python segment-anything/prompt_sam_gaze_Box_Point_dcm_window.py \
     --output data/NCI-ISBI/pseudo_masks \
     --checkpoint weights/sam_vit_h_4b8939.pth \
     --model-type vit_h --prompts both --window-selection graph_density --low-vote-ratio 0.50
+```
 
+**ISIC**
+
+```bash
 python segment-anything/prompt_sam_gaze_Box_Point_dcm_window.py \
     --input data/ISIC/images \
     --mask-input data/ISIC/gaze/crf_compat1 \
@@ -202,7 +228,11 @@ python segment-anything/prompt_sam_gaze_Box_Point_dcm_window.py \
     --output data/ISIC/pseudo_masks \
     --checkpoint weights/sam_vit_h_4b8939.pth \
     --model-type vit_h --prompts boxes --window-selection graph_density --low-vote-ratio 0.50
+```
 
+**BraTS 2019**
+
+```bash
 python segment-anything/prompt_sam_gaze_Box_Point_dcm_window.py \
     --input data/BraTS2019/images \
     --mask-input data/BraTS2019/gaze/crf_compat1 \
@@ -212,17 +242,15 @@ python segment-anything/prompt_sam_gaze_Box_Point_dcm_window.py \
     --model-type vit_h --prompts both --window-selection graph_density --low-vote-ratio 0.50
 ```
 
-Only training samples need pseudo masks. The generator matches images in `--input` to CRF maps in `--mask-input` by filename stem; it does not read `train.txt` or recurse into subdirectories. Use training CRF maps for generation, particularly for NCI-ISBI, whose fixation CSV covers only training samples. In `both` mode, missing fixation records trigger CRF-based point sampling, so verify the image/CSV matching.
+Use CRF maps for the **training samples**. This is especially important for NCI-ISBI, whose fixation CSV covers only the training split. The script matches images and CRF maps by the filename without its extension; it does not read `train.txt`. In `both` mode, missing fixation records cause the script to sample points from the CRF map instead.
 
-Outputs include `labelshigh/`, `labelslow/`, `labelmax/`, and score CSVs; training consumes high and low. The current execution does not export each threshold's candidate masks.
-
-The generator retains its original `CUDA_VISIBLE_DEVICES="0"` setting. The `DEVICE` environment override documented below applies to the training/evaluation shell scripts. For an empty mask intersection, the generator falls back to a selected candidate; the training path enforces the high/low nesting relation before building supervision regions.
+Training uses the generated `pseudo_masks/labelshigh/` and `pseudo_masks/labelslow/` folders. The SAM script currently uses **GPU 0**.
 
 ## 🚀 Training and Evaluation
 
 ### ▶️ Train and Test
 
-Each command processes one seed. Training is followed automatically by evaluation of the saved checkpoint.
+Run the command for your dataset. It trains the model and then tests the saved checkpoint. `SEED` sets the random seed; `DEVICE` selects the GPU.
 
 ```bash
 SEED=0 DEVICE=0 bash train_test_kvasir.sh
@@ -239,41 +267,32 @@ SEED=100 DEVICE=0 bash train_test_nci.sh
 SEED=10000 DEVICE=0 bash train_test_nci.sh
 ```
 
-Prepared data may also be stored outside the repository:
+If your dataset is stored elsewhere, set `DATA_ROOT`:
 
 ```bash
-DATA_ROOT=data/NCI-ISBI \
-EMBEDDING_ROOT=data/NCI-ISBI/embeddings \
-PSEUDO_HIGH_ROOT=data/NCI-ISBI/pseudo_masks/labelshigh \
-PSEUDO_LOW_ROOT=data/NCI-ISBI/pseudo_masks/labelslow \
-OUTPUT_ROOT=outputs \
-SEED=0 \
-DEVICE=0 \
-bash train_test_nci.sh
+DATA_ROOT=/path/to/NCI-ISBI bash train_test_nci.sh
 ```
+
+Keep `embeddings/` and `pseudo_masks/` inside that dataset folder, as shown above.
 
 ### 🔎 Evaluation Only
 
-Set `EVAL_ONLY=1` and provide a checkpoint:
+To test an existing checkpoint, set `EVAL_ONLY=1` and its path. For example:
 
 ```bash
 EVAL_ONLY=1 \
 CKPT_PATH=outputs/checkpoints/AutoGazeSeg_nci_seed0.pth \
-SEED=0 \
-DEVICE=0 \
 bash train_test_nci.sh
 ```
 
-Use `CKPT_PATH` with a checkpoint matching the dataset, image channels, and dual-branch architecture. The loader supports the earlier matching state-dictionary format.
+Use a checkpoint trained for the same dataset.
 
 ## 🎛️ Configuration
 
-The four entry scripts expose the following path and runtime overrides. Preprocessing commands use their own explicit arguments as shown above.
+The default settings are ready to use. Open the tables below if you need to change paths or training settings.
 
 <details>
-<summary><strong>Show all environment overrides</strong></summary>
-
-<br>
+<summary><strong>Paths and training options</strong></summary>
 
 | Variable | Purpose | Default |
 |---|---|---|
@@ -305,7 +324,8 @@ The four entry scripts expose the following path and runtime overrides. Preproce
 
 </details>
 
-### 🧪 Default Settings
+<details>
+<summary><strong>Default training and pseudo-mask settings</strong></summary>
 
 | Setting | Value |
 |---|---:|
@@ -329,6 +349,8 @@ The four entry scripts expose the following path and runtime overrides. Preproce
 | Prototype metric weight | 0.25 |
 | Feature / image prototype temperature | 0.15 / 0.50 |
 
+</details>
+
 ## 📦 Outputs
 
 ```text
@@ -344,11 +366,11 @@ outputs/
         └── summary_metrics.csv
 ```
 
-For one run, `per_case_metrics.csv` contains individual test-sample results; `summary_metrics.csv` reports their mean and standard deviation. To compare with the paper's three-seed statistics, first obtain the test mean for each of seeds `0`, `100`, and `10000`, then summarize those three means. The within-run sample standard deviation is a different quantity.
+`per_case_metrics.csv` lists each test sample; `summary_metrics.csv` summarizes that run. The paper reports the mean and standard deviation across the three seeds (`0`, `100`, `10000`), using each run's test mean—not the sample standard deviation within a single CSV.
 
 ## 📈 Paper-Reported Results
 
-The tables below reproduce the manuscript's reported results. The implementation in this repository covers AutoGazeSeg; comparison-method results are included for reference.
+Results below are reported in the paper. This repository provides the AutoGazeSeg implementation.
 
 ### 🩺 Kvasir-SEG and NCI-ISBI
 
@@ -400,8 +422,6 @@ The tables below reproduce the manuscript's reported results. The implementation
 | FGI | Gaze | 77.98 ± 2.26 | 64.95 ± 3.08 | 20.02 ± 0.79 |
 | **AutoGazeSeg** | **Gaze** | **86.17 ± 0.26** | **76.83 ± 0.44** | **12.10 ± 0.54** |
 
-
-
 ### 🖼️ Qualitative Comparison
 
 ![Qualitative segmentation comparison](assets/qualitative.png)
@@ -421,4 +441,4 @@ Please also follow the citation instructions of the datasets and upstream projec
 
 ## License
 
-The source-code license is provided in [LICENSE](LICENSE). SAM retains its [upstream license](segment-anything/LICENSE). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for sources and attribution. Dataset and pretrained-weight terms are provided by their respective sources.
+See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md). SAM has its [upstream license](segment-anything/LICENSE); datasets and model weights follow their source terms.
