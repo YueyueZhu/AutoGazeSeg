@@ -1,7 +1,18 @@
+# Install from the AutoGazeSeg folder.
+# Use matching CUDA-enabled torch and torchvision builds.
 torch>=2.0
+torchvision>=0.15
 monai>=1.3
 numpy>=1.23
 scipy>=1.9
 Pillow>=9.2
 pydicom>=2.3
 einops>=0.6
+
+# Embedding and pseudo-mask generation.
+transformers>=4.51.0
+tqdm>=4.64
+pandas>=1.5
+opencv-python>=4.7
+SimpleITK>=2.2
+-e ./segment-anything

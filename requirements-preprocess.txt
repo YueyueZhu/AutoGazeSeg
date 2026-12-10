@@ -1,0 +1,15 @@
+# Install from the repository root. Includes the training dependencies.
+# These are dependency bounds, not a lockfile or a validated environment matrix.
+-r requirements.txt
+
+# Qwen3 token embeddings.
+transformers>=4.51.0
+tqdm>=4.64
+
+# Gaze/CRF inputs and SAM pseudo-mask generation.
+pandas>=1.5
+opencv-python>=4.7
+SimpleITK>=2.2
+# Install a torchvision build compatible with the selected torch/CUDA build.
+torchvision>=0.15
+-e ./segment-anything

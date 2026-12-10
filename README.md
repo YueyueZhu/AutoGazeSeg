@@ -8,6 +8,8 @@
 
 </div>
 
+The [Technical Supplement (PDF)](Technical%20Supplement.pdf) contains the supplementary material for this paper.
+
 ---
 
 ## ✨ Highlights
